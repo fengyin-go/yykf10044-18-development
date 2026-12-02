@@ -72,3 +72,29 @@ npm run build
 - 状态流转由 `local-service.ts` 统一落盘，模块级字段校验和动作规则在
   `frontend/src/domain/<模块>.ts`，共享页面不写业务判断。
 - 想回到初始数据：清掉浏览器里 `nursery-marker:entries` 这一项，或调用 `resetModule(模块)`。
+
+## 土壤分区送样随行（手机交付 / 收样核销）
+
+土壤样本模块在通用表格导出之外，新增了「分区送样随行单」手机交付链路，入口为左侧导航
+**土壤送样随行** 或土壤样本页右上角 **分区送样随行单 · 手机收样核销**，路由
+`/soil-delivery`（别名 `/soil/delivery`、`/delivery`）。
+
+- 代码：`src/data/delivery-types.ts`（模型）、`src/data/delivery-seed.ts`（S11 场景种子）、
+  `src/data/delivery-store.ts`（独立持久化键 `nursery-marker:soil-delivery:v1`）、
+  `src/domain/soil-delivery.ts`（冻结清单、退样优先、管号拦截、补送准入等规则与随行单文件构建）、
+  `src/api/soil-delivery-service.ts`（动作分发/落盘/回写土壤样本表）、
+  `src/views/SoilDeliveryView.vue` 与 `src/views/soil-delivery/*.vue`。
+- 首次打开即播种验收场景：第1车 `SEND-20261202-01` 原单 `WB-20261202-01` 冻结实际装车
+  **A14（A区 20厘米，林晓）** 与 **B11（B区 10厘米，陈磊）**；实验室补报 A14 退样
+  （检测管裂纹污染，`LAB-RET-20261202-A14`，初始待同步）；替换管 **A14B** 来自另一次取样
+  `RUN-20261202-03`，临时随车但不在原单。
+- 关键规则：
+  1. 司机/采样人导出的随行单（txt 纸面单或 csv 明细）保留实际装车样本号与深度，不可追加未装车管号；
+  2. 收件员凭手机原单逐行核销：B11 独立如期实收并发收样凭据；A14 核收与退样同时提交时退样优先，
+     原管不得进入检测，退样原因与原装车记录永久保留、可在追溯抽屉复查，并生成退回原取样人林晓的交班待办；
+  3. 凭第1车原单尝试接收 A14B 一律拦截留痕，明确其归属「另一次取样」且接收岗当下只允许第1车；
+  4. 办理迟到替换管 → 编入第2车 `SEND-20261202-02` 补送单 `WB-20261202-02` → 补送车到站切换当前核收车次
+     → 核收 A14B 并发放 `RCV-...-A14B` 收样凭据与 `ADMIT-A14B` 检测准入凭据；办理结果同步
+     「取样交班待办」。
+- 页面右上角 **重置 S11 场景** 可把送样链路与土壤样本表恢复到上述初始状态；
+  浏览器控制台还暴露只读/动作入口 `window.__soilDelivery.state()` 与 `window.__soilDelivery.dispatch(...)`。

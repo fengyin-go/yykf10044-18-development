@@ -12,6 +12,14 @@
         <button class="btn" data-testid="export" type="button" @click="exportRows">
           导出{{ meta.name }}清单
         </button>
+        <RouterLink
+          v-if="moduleKey === 'soil'"
+          class="btn primary delivery-entry"
+          data-testid="goto-soil-delivery"
+          to="/soil-delivery"
+        >
+          分区送样随行单 · 手机收样核销
+        </RouterLink>
       </div>
     </header>
 
